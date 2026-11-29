@@ -3,45 +3,24 @@
 
 [![Built with Ona](https://ona.com/build-with-ona.svg)](https://app.ona.com/#https://github.com/Interested-Deving-1896/gitlab-enhanced) [![KDE Eco](https://img.shields.io/badge/KDE%20Eco-certified-brightgreen?logo=kde&logoColor=white&style=flat-square)](https://eco.kde.org/) [![Blue Angel](https://img.shields.io/badge/Blue%20Angel-DE--UZ%20215-0055a4?style=flat-square)](https://www.blauer-engel.de/en/certification/criteria)
 
-
-
 <!-- AI:start:what-it-does -->
-This project provides an enhanced GitLab management tool designed to streamline repository workflows and integrations. It addresses challenges in repository management by offering features such as automation, dependency handling, and integration with cloud services. It is intended for developers and teams using GitLab who require advanced tooling for efficient project management.
+gitlab-enhanced is a local-first, Incus-native development-platform monorepo. It combines GitLab-oriented packaging and deployment with repository storage, LFS/IPFS integration, developer environments, CI acceleration, and supporting OpenOS tooling. Its purpose is to extend and integrate with upstream GitLab—not to silently replace upstream behavior or imply that every GitLab edition feature is available.
 <!-- AI:end:what-it-does -->
 
 ## Architecture
 
 <!-- AI:start:architecture -->
-The project is structured as a modular Go application with the following key components:
+The repository is a modular Go monorepo (Go 1.25; Cobra CLI) with infrastructure and integration components around the core application. Its top-level layout includes:
 
-- **`cmd/gitlab-enhanced`**: Contains the entry point for the application.
-- **`core`**: Implements core business logic and shared utilities.
-- **`config`**: Manages configuration handling.
-- **`ipfs/dwarfs-pin`**: Provides IPFS-related functionality, included as a local module.
-- **`store`**: Handles data persistence and storage operations.
-- **`scripts`**: Includes helper scripts for development and deployment.
-- **`docs`**: Contains project documentation.
-- **`ci`**: Defines CI/CD workflows and related configurations.
+- **`cmd/`, `core/`, `config/`, `store/`, `version/`** — CLI entry point, application logic, configuration, persistence, and build/version metadata.
+- **`abstraction/`, `services/`, `utils/`** — shared interfaces, service implementations, and utilities.
+- **`deploy/`, `runtime/`, `environments/`, `hosting/`** — deployment, Incus/runtime, developer environment, and hosting integrations.
+- **`ipfs/`, `lfs/`, `bandwidth/`, `rewards/`** — storage, content-addressed distribution, bandwidth, and optional rewards-related components.
+- **`packaging/`, `tools/`, `scripts/`, `ci/`** — package definitions, operational tools, automation scripts, and CI support.
+- **`fsa-api/`, `dep-graph/`, `docs/`** — FSA integration, dependency graph material, and documentation.
+- **`vendor/`** — vendored Go dependencies.
 
-The components interact through well-defined interfaces, ensuring modularity and separation of concerns. External dependencies are managed via Go modules, as defined in `go.mod`. The `Makefile` provides common development tasks, including building, testing, linting, and packaging.
-
-Directory structure:
-```plaintext
-.
-├── cmd/
-│   └── gitlab-enhanced/
-├── core/
-├── config/
-├── ipfs/
-│   └── dwarfs-pin/
-├── store/
-├── scripts/
-├── docs/
-├── ci/
-├── go.mod
-├── go.sum
-└── Makefile
-```
+The list is a navigation aid, not a complete package inventory. See [docs/architecture.md](docs/architecture.md) for the component model and [docs/upstream-compatibility-audit.md](docs/upstream-compatibility-audit.md) for the current upstream compatibility baseline.
 <!-- AI:end:architecture -->
 
 ## Install
@@ -64,13 +43,11 @@ cd gitlab-enhanced
 ## CI
 
 <!-- AI:start:ci -->
-The repository uses GitHub Actions for continuous integration. The following workflows are defined:
+GitHub Actions workflow definitions are maintained under `.github/workflows/`. The `Go CI` workflow checks module integrity, `gofmt`, `go test ./...`, and `go vet ./...` on relevant Go changes.
 
-1. **`rebase-prs.yml`**: Automatically rebases pull requests when updates are pushed to the base branch.
-   - **Triggers**: `pull_request` events.
-   - **Required Secrets**: `GITHUB_TOKEN` (automatically provided by GitHub).
+The inspected GitLab project currently reports an empty `ci_config_path`, and its `main` branch did not contain a root `.gitlab-ci.yml` at audit time. This review branch adds a least-privilege root GitLab validation pipeline; it will not run on the GitLab origin until the change is merged and propagated there. Verify a real GitLab pipeline before describing that execution surface as operational.
 
-Ensure the required secrets are configured in the repository settings for the workflows to function correctly.
+See [docs/upstream-compatibility-audit.md](docs/upstream-compatibility-audit.md) for the observed pipeline state and recommended CI recovery sequence.
 <!-- AI:end:ci -->
 
 ## Mirror chain
@@ -111,7 +88,9 @@ Imported from the OpenOS-Project GitLab — enhanced GitLab tooling for the OSP 
 <!-- AI:start:resources -->
 | File | Description |
 |---|---|
-| [dep-graph/origins.md](https://github.com/Interested-Deving-1896/gitlab-enhanced/blob/main/dep-graph/origins.md) | Dependency graph (Markdown table) |
+| [dep-graph/origins.md](dep-graph/origins.md) | Dependency graph (Markdown table) |
+| [docs/architecture.md](docs/architecture.md) | Detailed monorepo architecture |
+| [docs/upstream-compatibility-audit.md](docs/upstream-compatibility-audit.md) | Upstream parity baseline and prioritized remediation plan |
 <!-- AI:end:resources -->
 
 ## Accessibility
@@ -122,9 +101,6 @@ This repo uses automated accessibility auditing via `check-accessibility.yml`.
 Checks include: CODEOWNERS ownership coverage, README screen-reader compatibility,
 WCAG 2.1 AA HTML compliance, audio overview (espeak-ng), and Braille output (liblouis).
 
-
-
-
 Run the [Check Accessibility](https://github.com/Interested-Deving-1896/gitlab-enhanced/actions/workflows/check-accessibility.yml)
 workflow to generate the first report and accessibility artifacts.
 See the [W3C Web Content Accessibility Guidelines (WCAG)](https://www.w3.org/WAI/standards-guidelines/wcag/)
@@ -134,5 +110,5 @@ for the underlying accessibility reference.
 ## License
 
 <!-- AI:start:license -->
-[GPL-3.0](https://github.com/Interested-Deving-1896/gitlab-enhanced/blob/main/LICENSE) © 2026 [Interested-Deving-1896](https://github.com/Interested-Deving-1896)
+[GPL-3.0](LICENSE) © 2026 [Interested-Deving-1896](https://github.com/Interested-Deving-1896)
 <!-- AI:end:license -->

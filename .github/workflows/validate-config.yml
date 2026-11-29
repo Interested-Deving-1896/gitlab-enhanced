@@ -40,7 +40,7 @@ on:
       - tests/**
       - .github/workflows/**
       - .github/dependabot.yml
-      - .yamllint.yml
+      - .yamllint.yaml
   pull_request:
     paths:
       - config/gitlab-subgroups.yml
@@ -75,7 +75,7 @@ on:
       - tests/**
       - .github/workflows/**
       - .github/dependabot.yml
-      - .yamllint.yml
+      - .yamllint.yaml
   workflow_dispatch:
     inputs:
       config_file:
@@ -127,10 +127,62 @@ jobs:
             echo "Autonomous mode — fork-sync-all-specific validators will be skipped."
           fi
 
+  detect-validation-targets:
+    name: Detect available validation targets
+    runs-on: ubuntu-latest
+    outputs:
+      gitlab_subgroups: ${{ steps.targets.outputs.gitlab_subgroups }}
+      live_chain_manifest: ${{ steps.targets.outputs.live_chain_manifest }}
+      workflow_guards: ${{ steps.targets.outputs.workflow_guards }}
+      registered_imports: ${{ steps.targets.outputs.registered_imports }}
+      cost_profiles: ${{ steps.targets.outputs.cost_profiles }}
+      agent_budget: ${{ steps.targets.outputs.agent_budget }}
+      priority_tiers: ${{ steps.targets.outputs.priority_tiers }}
+      template_config: ${{ steps.targets.outputs.template_config }}
+      pytest: ${{ steps.targets.outputs.pytest }}
+      lint_yaml: ${{ steps.targets.outputs.lint_yaml }}
+      agent_configs: ${{ steps.targets.outputs.agent_configs }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      - name: Detect files and directories owned by this repository
+        id: targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          has_all() {
+            for path in "$@"; do
+              [[ -e "$path" ]] || return 1
+            done
+          }
+          set_target() {
+            local key="$1"
+            shift
+            if has_all "$@"; then
+              printf '%s=true\n' "$key" >> "$GITHUB_OUTPUT"
+            else
+              printf '%s=false\n' "$key" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          set_target gitlab_subgroups config/gitlab-subgroups.yml scripts/validate-gitlab-subgroups.py
+          set_target live_chain_manifest config/live-chain-manifest.json scripts/validate-live-chain-manifest.py
+          set_target workflow_guards config/flush-stage-contracts.yml scripts/check-workflow-yaml.py scripts/validate-workflow-shell.py scripts/validate-flush-stage-contracts.py scripts/validate-workflow-guards.py
+          set_target registered_imports registered-imports.json scripts/validate-registered-imports.py
+          set_target cost_profiles config/workflow-cost-profiles.yml scripts/validate-cost-profiles.py
+          set_target agent_budget config/agent-budget.yml scripts/validate-agent-budget-config.py
+          set_target priority_tiers config/workflow-priority-tiers.yml scripts/validate-priority-tiers.py
+          set_target template_config config/template-manifest.yml config/template-consumers.yml scripts/validate-template-config.py
+          set_target pytest tests scripts/readme-fleet-inventory.py
+          set_target lint_yaml .yamllint.yaml config/gitlab-subgroups.yml config/workflow-cost-profiles.yml config/workflow-priority-tiers.yml config/workflow-sync.yml config/template-manifest.yml config/template-consumers.yml
+          if [[ -d .claude || -d .agents || -d .github/agents || -f AGENTS.md || -f CLAUDE.md || -f .mcp.json ]]; then
+            echo "agent_configs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "agent_configs=false" >> "$GITHUB_OUTPUT"
+          fi
+
   validate-gitlab-subgroups:
     name: Validate gitlab-subgroups.yml
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.gitlab_subgroups == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -155,8 +207,8 @@ jobs:
 
   validate-live-chain-manifest:
     name: Validate live-chain admission manifest
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.live_chain_manifest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -179,8 +231,8 @@ jobs:
 
   validate-workflow-guards:
     name: Validate workflow guards and GitLab CI refs
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.workflow_guards == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -212,8 +264,8 @@ jobs:
 
   validate-registered-imports:
     name: Validate registered-imports.json
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.registered_imports == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -236,8 +288,8 @@ jobs:
 
   validate-cost-profiles:
     name: Validate workflow-cost-profiles.yml
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.cost_profiles == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -260,8 +312,8 @@ jobs:
 
   validate-agent-budget:
     name: Validate agent-budget.yml
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.agent_budget == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -284,8 +336,8 @@ jobs:
 
   validate-priority-tiers:
     name: Validate workflow-priority-tiers.yml
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.priority_tiers == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -308,8 +360,8 @@ jobs:
 
   validate-template-config:
     name: Validate template-manifest.yml and template-consumers.yml
-    needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    needs: [fsa-check, detect-validation-targets]
+    if: needs.fsa-check.outputs.managed == 'true' && needs.detect-validation-targets.outputs.template_config == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -332,6 +384,8 @@ jobs:
 
   pytest:
     name: Validator unit tests
+    needs: detect-validation-targets
+    if: needs.detect-validation-targets.outputs.pytest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -383,6 +437,8 @@ jobs:
 
   lint-yaml:
     name: Lint YAML config files
+    needs: detect-validation-targets
+    if: needs.detect-validation-targets.outputs.lint_yaml == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -407,9 +463,9 @@ jobs:
 
       - name: Lint config YAML files
         # yamllint is the Python reference linter (same rules as yamllint-ts in yaml-tooling_deving).
-        # Rules are defined in .yamllint.yml at the repo root.
+        # Rules are defined in .yamllint.yaml at the repo root.
         run: |
-          yamllint -c .yamllint.yml \
+          yamllint -c .yamllint.yaml \
             config/gitlab-subgroups.yml \
             config/workflow-cost-profiles.yml \
             config/workflow-priority-tiers.yml \
@@ -426,10 +482,11 @@ jobs:
 
   scan-agent-configs:
     name: AgentShield — scan AI agent configs
+    needs: detect-validation-targets
+    if: needs.detect-validation-targets.outputs.agent_configs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Opt-in: only runs when the secret is set. Fails on critical findings.
-    if: always()
+    # Run only when agent configuration files exist.
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
@@ -588,6 +645,7 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - fsa-check
+      - detect-validation-targets
       - validate-gitlab-subgroups
       - validate-live-chain-manifest
       - validate-workflow-guards
