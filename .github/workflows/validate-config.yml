@@ -158,9 +158,9 @@ jobs:
             local key="$1"
             shift
             if has_all "$@"; then
-              printf '%s=true\\n' "$key" >> "$GITHUB_OUTPUT"
+              printf '%s=true\n' "$key" >> "$GITHUB_OUTPUT"
             else
-              printf '%s=false\\n' "$key" >> "$GITHUB_OUTPUT"
+              printf '%s=false\n' "$key" >> "$GITHUB_OUTPUT"
             fi
           }
           set_target gitlab_subgroups config/gitlab-subgroups.yml scripts/validate-gitlab-subgroups.py
