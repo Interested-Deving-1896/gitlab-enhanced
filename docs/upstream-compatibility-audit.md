@@ -8,7 +8,7 @@
 
 gitlab-enhanced is a substantial local-first development-platform monorepo, not merely a thin wrapper around GitLab. The inspected GitLab origin describes a Go 1.25/Cobra application with Incus deployment/runtime, developer environments, LFS/IPFS storage, packaging, CI acceleration, and OpenOS/FSA integration.
 
-The immediate problem is not a lack of ambitious feature ideas. It is the absence of a verifiable upstream-compatibility and release-validation process. The project documentation overstates or misdescribes parts of the current repository layout, and the inspected GitLab origin has no configured GitLab CI file or active recent pipeline evidence. The enumerated GitHub Actions workflows also lacked a Go-specific build/test/vet workflow. A least-privilege Go validation workflow has now been added on the review branch. Its first run exposed pre-existing gofmt drift and an inconsistent vendor manifest; tests were skipped until the workflow was adjusted to run against the module graph. The updated Go CI run completed successfully: module verification, Go tests, and `go vet` passed. Formatting drift remains visible as a non-blocking warning.
+The immediate problem is not a lack of ambitious feature ideas. It is the absence of a verifiable upstream-compatibility and release-validation process. The project documentation overstates or misdescribes parts of the current repository layout, and the inspected GitLab origin has no configured GitLab CI file or active recent pipeline evidence. The enumerated GitHub Actions workflows also lacked a Go-specific build/test/vet workflow. A least-privilege Go validation workflow and a GitLab CI configuration have now been added on the review branch. The Go CI run completed successfully: module verification, Go tests, and `go vet` passed in module mode. Formatting drift remains visible as a non-blocking warning. The inherited `Validate Config` workflow also proved over-generalized for this repository: it attempted to validate missing FSA-specific config files and scripts, and a missing `tests/` directory. A file-presence gate has been added so validators only run when their inputs exist; that final workflow revision still needs a fresh run.
 
 ## Repositories and observed state
 
@@ -49,12 +49,29 @@ High-value upstream capabilities to map explicitly:
 
 A parity matrix must label each feature as: **native upstream**, **enhanced integration**, **local alternative**, **planned**, **not applicable**, or **blocked by edition/tier/configuration**. Record the minimum GitLab version, edition/tier, deployment type, API surface, tests, and owner for each row.
 
+### Initial parity matrix
+
+This is an evidence-based first pass, not a claim of complete feature parity. The codebase contains related subsystems, but their compatibility with GitLab's current APIs and edition-specific behavior has not yet been demonstrated.
+
+| GitLab 19.6 capability area | Evidence in gitlab-enhanced | Initial status |
+|---|---|---|
+| Repository hosting and core GitLab APIs | GitLab-oriented deployment and hosting components exist; API contract coverage was not established in this pass. | **Partial integration — contract tests needed** |
+| CI/CD pipelines, components, typed inputs | Runner/CI support and Incus execution components exist; no current GitLab CI config was present on origin main. | **Local execution components — upstream parity unverified** |
+| Package and container registries | Packaging, storage, LFS, and IPFS components exist; registry API compatibility was not demonstrated. | **Partial/local alternatives — parity unverified** |
+| Security scanning, SBOM, compliance | A GitHub SBOM workflow exists; GitLab-native scanning and compliance tier mapping were not established. | **Partial — edition/tier mapping needed** |
+| Observability | Operational documentation and runtime services exist; a complete GitLab 19.6 logs/metrics/traces integration was not verified. | **Not yet mapped** |
+| Geo, replication, disaster recovery | IPFS and mirror-related components exist; no evidence of GitLab Geo equivalence or tested multi-site recovery. | **Local replication concepts — not Geo parity** |
+| Duo, agentic workflows, MCP governance | No verified GitLab 19.6 Duo/MCP integration was found in the inspected material. | **Planned / not yet mapped** |
+| Merge/review automation | GitHub PR automation and repository workflows exist; parity with GitLab approvals, merge trains, and auto-merge policies was not verified. | **Partial — API and policy mapping needed** |
+
+
+
 ## Findings requiring remediation
 
 ### P0 — CI and repository integrity
 
 - Restore a real GitLab CI configuration or explicitly declare GitLab CI unsupported and remove claims that its jobs already exist. The project currently has an empty GitLab `ci_config_path` and no root `.gitlab-ci.yml` on its inspected `main` branch. A least-privilege root `.gitlab-ci.yml` has now been added to the GitHub review branch; it will not execute on the GitLab origin until the change is merged and propagated there.
-- A new GitHub Actions workflow, `.github/workflows/go-ci.yml`, and a root GitLab CI configuration, `.gitlab-ci.yml`, have been added on this review branch. It runs `go mod verify`, a non-blocking report of gofmt drift, and `go test -mod=mod` plus `go vet -mod=mod` with read-only repository permissions. The first attempt found multiple unformatted source files and stopped before tests. The next attempt exposed that the checked-in `vendor/modules.txt` does not match the root `go.mod`; the workflow now uses module mode to avoid relying on that stale vendor metadata. The latest Go CI run completed successfully: module verification, `go test -mod=mod`, and `go vet -mod=mod` passed. Formatting drift remains a non-blocking warning.
+- A new GitHub Actions workflow, `.github/workflows/go-ci.yml`, and a root GitLab CI configuration, `.gitlab-ci.yml`, have been added on this review branch. It runs `go mod verify`, a non-blocking report of gofmt drift, and `go test -mod=mod` plus `go vet -mod=mod` with read-only repository permissions. The first attempt found multiple unformatted source files and stopped before tests. The next attempt exposed that the checked-in `vendor/modules.txt` does not match the root `go.mod`; the workflow now uses module mode to avoid relying on that stale vendor metadata. The latest Go CI run completed successfully: module verification, `go test -mod=mod`, and `go vet -mod=mod` passed. Formatting drift remains a non-blocking warning. The previous `Validate Config` run failed on repository-inapplicable checks (missing config files, validator scripts, and `tests/`); the review branch now adds target detection so those checks are skipped when their inputs are absent. A final run of that adjustment is still required.
 - Keep privileged Incus integration tests in a separately protected runner stage. Do not grant the baseline Go job deployment credentials or write permissions.
 - Establish an end-to-end mirror health check that compares commit ancestry and tree content across GitHub and GitLab. Report lag, divergence, missing objects/submodules/LFS objects, and failed authentication without exposing tokens.
 - Investigate the historical failed GitLab pipelines and verify why the last returned pipeline (151) failed before relying on the runner setup.
@@ -118,7 +135,7 @@ This avoids duplicating upstream capabilities while keeping the project's differ
 
 ## Validation limits
 
-This pass inspected repository metadata, root tree entries, selected documentation, `go.mod`, the Makefile, GitLab project settings, recent commits, pipeline metadata, and the first CI logs. It did **not** run the Go test suite locally, build containers, execute Incus deployments, inspect every source file, test credentials, validate live GitLab upgrades, or perform a restore. The new GitHub Actions job now passes module verification, tests, and vet in module mode. It reports formatting drift as a non-blocking warning. The checked-in vendor metadata remains inconsistent with the module graph, and the GitLab pipeline has not yet run on the origin project. Findings about security and production readiness are audit priorities, not claims that a specific exploit or data-loss defect has been demonstrated.
+This pass inspected repository metadata, root tree entries, selected documentation, `go.mod`, the Makefile, GitLab project settings, recent commits, pipeline metadata, and CI job logs. It did **not** run the Go test suite locally, build containers, execute Incus deployments, inspect every source file, test credentials, validate live GitLab upgrades, or perform a restore. The new GitHub Actions job now passes module verification, tests, and vet in module mode. It reports formatting drift as a non-blocking warning. The checked-in vendor metadata remains inconsistent with the module graph, and the GitLab pipeline has not yet run on the origin project. Findings about security and production readiness are audit priorities, not claims that a specific exploit or data-loss defect has been demonstrated.
 
 ## Upstream references
 
