@@ -40,7 +40,7 @@ on:
       - tests/**
       - .github/workflows/**
       - .github/dependabot.yml
-      - .yamllint.yml
+      - .yamllint.yaml
   pull_request:
     paths:
       - config/gitlab-subgroups.yml
@@ -75,7 +75,7 @@ on:
       - tests/**
       - .github/workflows/**
       - .github/dependabot.yml
-      - .yamllint.yml
+      - .yamllint.yaml
   workflow_dispatch:
     inputs:
       config_file:
@@ -407,9 +407,9 @@ jobs:
 
       - name: Lint config YAML files
         # yamllint is the Python reference linter (same rules as yamllint-ts in yaml-tooling_deving).
-        # Rules are defined in .yamllint.yml at the repo root.
+        # Rules are defined in .yamllint.yaml at the repo root.
         run: |
-          yamllint -c .yamllint.yml \
+          yamllint -c .yamllint.yaml \
             config/gitlab-subgroups.yml \
             config/workflow-cost-profiles.yml \
             config/workflow-priority-tiers.yml \
