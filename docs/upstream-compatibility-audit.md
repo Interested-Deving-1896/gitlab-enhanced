@@ -8,7 +8,7 @@
 
 gitlab-enhanced is a substantial local-first development-platform monorepo, not merely a thin wrapper around GitLab. The inspected GitLab origin describes a Go 1.25/Cobra application with Incus deployment/runtime, developer environments, LFS/IPFS storage, packaging, CI acceleration, and OpenOS/FSA integration.
 
-The immediate problem is not a lack of ambitious feature ideas. It is the absence of a verifiable upstream-compatibility and release-validation process. The project documentation overstates or misdescribes parts of the current repository layout, and the inspected GitLab origin has no configured GitLab CI file or active recent pipeline evidence. The enumerated GitHub Actions workflows also lacked a Go-specific build/test/vet workflow. A least-privilege Go validation workflow has now been added on the review branch; its first execution must pass before it is treated as established protection.
+The immediate problem is not a lack of ambitious feature ideas. It is the absence of a verifiable upstream-compatibility and release-validation process. The project documentation overstates or misdescribes parts of the current repository layout, and the inspected GitLab origin has no configured GitLab CI file or active recent pipeline evidence. The enumerated GitHub Actions workflows also lacked a Go-specific build/test/vet workflow. A least-privilege Go validation workflow has now been added on the review branch. Its first run exposed pre-existing gofmt drift and an inconsistent vendor manifest; tests were skipped until the workflow was adjusted to run against the module graph. A fresh run is in progress.
 
 ## Repositories and observed state
 
@@ -54,7 +54,7 @@ A parity matrix must label each feature as: **native upstream**, **enhanced inte
 ### P0 — CI and repository integrity
 
 - Restore a real GitLab CI configuration or explicitly declare GitLab CI unsupported and remove claims that its jobs already exist. The project currently has an empty GitLab `ci_config_path` and no root `.gitlab-ci.yml`.
-- A new GitHub Actions workflow, `.github/workflows/go-ci.yml`, has been added on this review branch. It runs `go mod verify`, `gofmt` validation, `go test -count=1 ./...`, and `go vet ./...` with read-only repository permissions. Its first run is pending; it is not yet a passing required check.
+- A new GitHub Actions workflow, `.github/workflows/go-ci.yml`, has been added on this review branch. It runs `go mod verify`, a non-blocking report of gofmt drift, and `go test -mod=mod` plus `go vet -mod=mod` with read-only repository permissions. The first attempt found multiple unformatted source files and stopped before tests. The next attempt exposed that the checked-in `vendor/modules.txt` does not match the root `go.mod`; the workflow now uses module mode to avoid relying on that stale vendor metadata. The latest run is pending.
 - Keep privileged Incus integration tests in a separately protected runner stage. Do not grant the baseline Go job deployment credentials or write permissions.
 - Establish an end-to-end mirror health check that compares commit ancestry and tree content across GitHub and GitLab. Report lag, divergence, missing objects/submodules/LFS objects, and failed authentication without exposing tokens.
 - Investigate the historical failed GitLab pipelines and verify why the last returned pipeline (151) failed before relying on the runner setup.
