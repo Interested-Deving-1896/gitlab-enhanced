@@ -2,13 +2,13 @@
 
 **Audit date:** 2026-11-29  
 **Scope:** GitLab upstream feature baseline, the GitHub development repository, and the connected GitLab origin project.  
-**Mode:** Read-only inspection followed by documentation-only changes on a review branch. No production deployment, secret access, pipeline dispatch, or merge was performed.
+**Mode:** Repository inspection and review-branch remediation. No production deployment, secret access, privileged runner execution, or merge was performed.
 
 ## Executive summary
 
 gitlab-enhanced is a substantial local-first development-platform monorepo, not merely a thin wrapper around GitLab. The inspected GitLab origin describes a Go 1.25/Cobra application with Incus deployment/runtime, developer environments, LFS/IPFS storage, packaging, CI acceleration, and OpenOS/FSA integration.
 
-The immediate problem is not a lack of ambitious feature ideas. It is the absence of a verifiable upstream-compatibility and release-validation process. The project documentation overstates or misdescribes parts of the current repository layout, and the inspected GitLab origin has no configured GitLab CI file or active recent pipeline evidence. Those issues should be addressed before expanding deployment automation or claiming production readiness.
+The immediate problem is not a lack of ambitious feature ideas. It is the absence of a verifiable upstream-compatibility and release-validation process. The project documentation overstates or misdescribes parts of the current repository layout, and the inspected GitLab origin has no configured GitLab CI file or active recent pipeline evidence. The enumerated GitHub Actions workflows also lacked a Go-specific build/test/vet workflow. A least-privilege Go validation workflow has now been added on the review branch; its first execution must pass before it is treated as established protection.
 
 ## Repositories and observed state
 
@@ -19,6 +19,7 @@ The immediate problem is not a lack of ambitious feature ideas. It is the absenc
 | GitLab origin activity | Last project activity reported 2026-11-23; latest inspected `main` commit is `ca8b6c77` dated 2026-11-22. |
 | GitLab origin CI configuration | Project `ci_config_path` is empty; root `.gitlab-ci.yml` returned 404. |
 | GitLab origin pipelines | Latest pipeline returned by the project API was pipeline 151, failed, dated 2026-05-25. The latest inspected main commit includes `[skip ci]`, so it is not evidence of a failed new pipeline; it does mean there is no recent passing pipeline validating the current tree. |
+| GitHub Actions | The workflow directory contains repository automation, accessibility, SBOM, mirroring, token health, and other workflows, but no Go-specific build/test/vet workflow was found in the inspected list. A new `.github/workflows/go-ci.yml` now runs module verification, formatting, tests, and vet on relevant changes. |
 | Project storage | GitLab reported about 105 MB of job artifacts versus about 13.9 MB of repository data. Artifact retention and cleanup deserve review. |
 | GitLab project settings | Shared runners enabled; GitLab CI job-token scope restriction disabled; pipeline variable override minimum role is Developer. These settings should be reviewed against the project's trust model. |
 
@@ -53,7 +54,8 @@ A parity matrix must label each feature as: **native upstream**, **enhanced inte
 ### P0 — CI and repository integrity
 
 - Restore a real GitLab CI configuration or explicitly declare GitLab CI unsupported and remove claims that its jobs already exist. The project currently has an empty GitLab `ci_config_path` and no root `.gitlab-ci.yml`.
-- Add a minimal, unprivileged validation pipeline: formatting, `go test ./...`, `go vet ./...`, static analysis, dependency/license checks, and documentation/config validation. Keep privileged Incus integration tests in a separately protected runner stage.
+- A new GitHub Actions workflow, `.github/workflows/go-ci.yml`, has been added on this review branch. It runs `go mod verify`, `gofmt` validation, `go test -count=1 ./...`, and `go vet ./...` with read-only repository permissions. Its first run is pending; it is not yet a passing required check.
+- Keep privileged Incus integration tests in a separately protected runner stage. Do not grant the baseline Go job deployment credentials or write permissions.
 - Establish an end-to-end mirror health check that compares commit ancestry and tree content across GitHub and GitLab. Report lag, divergence, missing objects/submodules/LFS objects, and failed authentication without exposing tokens.
 - Investigate the historical failed GitLab pipelines and verify why the last returned pipeline (151) failed before relying on the runner setup.
 
@@ -106,7 +108,7 @@ This avoids duplicating upstream capabilities while keeping the project's differ
 ## Suggested implementation sequence
 
 1. Establish a known-good baseline: current GitHub/GitLab refs, repository integrity, Go build/test/vet, and CI state.
-2. Restore CI with least privilege; make it pass before adding deployment automation.
+2. Get the new GitHub Go validation workflow green; then add an equivalent least-privilege GitLab pipeline if GitLab CI is intended to be supported.
 3. Reconcile README, architecture docs, configuration docs, and actual command/API surfaces.
 4. Produce the detailed upstream 19.6 parity matrix and maintain it on every upstream release.
 5. Complete runner, credential, supply-chain, and data-protection audits.
@@ -116,7 +118,7 @@ This avoids duplicating upstream capabilities while keeping the project's differ
 
 ## Validation limits
 
-This pass inspected repository metadata, root tree entries, selected documentation, `go.mod`, the Makefile, GitLab project settings, recent commits, and pipeline metadata. It did **not** run the Go test suite, build containers, execute Incus deployments, inspect every source file, test credentials, validate live GitLab upgrades, or perform a restore. Findings about security and production readiness are therefore audit priorities, not claims that a specific exploit or data-loss defect has been demonstrated.
+This pass inspected repository metadata, root tree entries, selected documentation, `go.mod`, the Makefile, GitLab project settings, recent commits, and pipeline metadata. It did **not** run the Go test suite locally, build containers, execute Incus deployments, inspect every source file, test credentials, validate live GitLab upgrades, or perform a restore. The new GitHub Actions job is intended to execute the Go validation in CI; until that job completes successfully, the codebase has not been independently verified by this change. Findings about security and production readiness are audit priorities, not claims that a specific exploit or data-loss defect has been demonstrated.
 
 ## Upstream references
 
