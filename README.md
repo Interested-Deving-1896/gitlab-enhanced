@@ -43,7 +43,9 @@ cd gitlab-enhanced
 ## CI
 
 <!-- AI:start:ci -->
-GitHub Actions workflow definitions are maintained under `.github/workflows/`. GitLab CI is a separate execution surface: the inspected GitLab project currently reports an empty `ci_config_path`, and a root `.gitlab-ci.yml` was not present on its `main` branch at the time of the audit. Do not describe GitLab CI as operational until a configuration is added, a pipeline is run, and its jobs are verified.
+GitHub Actions workflow definitions are maintained under `.github/workflows/`. The `Go CI` workflow checks module integrity, `gofmt`, `go test ./...`, and `go vet ./...` on relevant Go changes.
+
+GitLab CI is a separate execution surface: the inspected GitLab project currently reports an empty `ci_config_path`, and a root `.gitlab-ci.yml` was not present on its `main` branch at the time of the audit. Do not describe GitLab CI as operational until a configuration is added, a pipeline is run, and its jobs are verified.
 
 See [docs/upstream-compatibility-audit.md](docs/upstream-compatibility-audit.md) for the observed pipeline state and recommended CI recovery sequence.
 <!-- AI:end:ci -->
