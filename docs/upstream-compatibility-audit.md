@@ -62,7 +62,7 @@ A parity matrix must label each feature as: **native upstream**, **enhanced inte
 ### P1 — Security and supply-chain controls
 
 - Review runner isolation, privileged container/VM boundaries, job-token scope, pipeline-variable permissions, protected refs, webhook validation, outbound network access, and secret handling.
-- Generate an SBOM; pin and verify build inputs; audit `vendor/`, Go module checksums, licenses, and release provenance.
+- Generate an SBOM; pin and verify build inputs; reconcile `vendor/modules.txt` with `go.mod` (the first CI attempt found many explicitly required modules missing from the vendor manifest); audit vendored source, Go module checksums, licenses, and release provenance.
 - Keep rewards, payout keys, bandwidth proxying, and any user-fund or metering feature disabled by default. Require explicit opt-in, strict authorization, secret-manager injection, auditable accounting, rate limits, and independent security review.
 - Add secret scanning and artifact provenance before enabling automated releases or deployment jobs.
 
@@ -118,7 +118,7 @@ This avoids duplicating upstream capabilities while keeping the project's differ
 
 ## Validation limits
 
-This pass inspected repository metadata, root tree entries, selected documentation, `go.mod`, the Makefile, GitLab project settings, recent commits, and pipeline metadata. It did **not** run the Go test suite locally, build containers, execute Incus deployments, inspect every source file, test credentials, validate live GitLab upgrades, or perform a restore. The new GitHub Actions job is intended to execute the Go validation in CI; until that job completes successfully, the codebase has not been independently verified by this change. Findings about security and production readiness are audit priorities, not claims that a specific exploit or data-loss defect has been demonstrated.
+This pass inspected repository metadata, root tree entries, selected documentation, `go.mod`, the Makefile, GitLab project settings, recent commits, pipeline metadata, and the first CI logs. It did **not** run the Go test suite locally, build containers, execute Incus deployments, inspect every source file, test credentials, validate live GitLab upgrades, or perform a restore. The new GitHub Actions job has not yet produced a passing test/vet result; the checked-in vendor metadata and Go formatting drift are concrete issues discovered by the new validation. Findings about security and production readiness are audit priorities, not claims that a specific exploit or data-loss defect has been demonstrated.
 
 ## Upstream references
 
