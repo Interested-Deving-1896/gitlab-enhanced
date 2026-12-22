@@ -147,3 +147,33 @@ This pass inspected repository metadata, root tree entries, selected documentati
 - [GitLab backup and restore](https://docs.gitlab.com/administration/backup_restore/)
 - [GitLab Geo](https://docs.gitlab.com/administration/geo/)
 - [GitLab Duo Agent Platform](https://docs.gitlab.com/user/duo_agent_platform/)
+
+
+## Provider parity checkpoint — 2026-12-22
+
+This dated checkpoint supersedes earlier status statements in this audit where provider state has since changed. Historical observations above are retained as the 2026-11-29 audit baseline.
+
+### Current GitHub state
+
+- GitHub PR [#7](https://github.com/Interested-Deving-1896/gitlab-enhanced/pull/7) remains open on branch `audit/upstream-gitlab-19-6-2026-11`. Its previously recorded head was `e78b8f1d35faa09f0b4523e010425f773a1d6c27`; the three exact-head pull-request workflows (Go CI, Validate Config, and PR Automation) completed successfully on that SHA.
+- That validation evidence applies to the recorded SHA only. Any subsequent documentation commit requires its own applicable checks; do not treat the prior results as validation of a later head.
+- No submitted reviews or inline review threads were present at the checkpoint. Independent review and project acceptance remain outstanding.
+
+### Current GitLab state
+
+- GitLab MR [!22](https://gitlab.com/openos-project/git-management_deving/gitlab-enhanced/-/merge_requests/22) is merged into `main` at `aecae5eabbaeaa655b6e158a831ebef77c9111d6`.
+- Its source-head pipeline #154 succeeded on `359b73a47241865d3b6e48f0ccd22e06c0c90da3`. The post-merge `main` pipeline #155 on the merge commit failed immediately with `ci_quota_exceeded`; the `go-validate` job did not start and no runner was allocated. Thus the MR source-head validation passed, but post-merge main validation remains unavailable.
+- GitLab `main` now contains the root `.gitlab-ci.yml`. The earlier statement that the file was absent describes the pre-merge audit state, not the current state.
+- The GitLab MR was a one-file CI adapter change. It did not propagate the broader GitHub PR changes (README, GitHub Actions workflows, and this compatibility audit) to GitLab.
+
+### Cross-provider parity and outstanding work
+
+- The root `.gitlab-ci.yml` at the recorded GitHub PR head and GitLab `main` at `aecae5eabbaeaa655b6e158a831ebef77c9111d6` were compared and found byte-for-byte identical.
+- GitHub `main` does not yet contain `.gitlab-ci.yml`; the file exists on the PR branch and GitLab `main`.
+- The README files on the GitHub PR branch and GitLab `main` are not byte-for-byte identical. The GitLab README still reflects the older architecture/CI description. The GitLab MR !22 did not establish whole-repository parity.
+- GitLab issue [#1](https://gitlab.com/openos-project/git-management_deving/gitlab-enhanced/-/work_items/1) remains open: the current GitLab tree has 31 `.gitmodules` declarations but only 2 matching mode-160000 gitlinks; 29 declarations remain unmatched.
+- GitLab issue [#2](https://gitlab.com/openos-project/git-management_deving/gitlab-enhanced/-/work_items/2) remains open. The requested project-scoped CI freeze has not been implemented. Read-only pipeline queries showed no running or pending pipelines; no project settings, runner configuration, schedules, quota, or pipeline history were changed.
+
+### Safety and acceptance boundary
+
+No provider settings, credentials, protected workflows, deployments, releases, merges, or mirror propagation were changed as part of this checkpoint. The GitHub PR remains open for independent review. Cross-provider synchronization, submodule repair, quota/freeze remediation, and post-merge GitLab validation remain separate gated work items.
