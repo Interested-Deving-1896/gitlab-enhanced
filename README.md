@@ -44,7 +44,7 @@ cd gitlab-enhanced
 <!-- AI:start:ci -->
 GitHub Actions workflow definitions are maintained under `.github/workflows/`. The `Go CI` workflow checks module integrity, `gofmt`, `go test ./...`, and `go vet ./...` on relevant Go changes.
 
-The GitLab origin now contains the root `.gitlab-ci.yml` merged through MR !22. Its source-head validation pipeline passed; the first post-merge `main` pipeline was blocked immediately by `ci_quota_exceeded`, before a runner or validation job started. This PR's GitHub workflows have also passed on the current PR head. These results establish separate provider-side validation, not full tree parity or mirror synchronization.
+The GitLab origin now contains the root `.gitlab-ci.yml` merged through MR !22. Its source-head validation pipeline passed; the first post-merge `main` pipeline was blocked immediately by `ci_quota_exceeded`, before a runner or validation job started. GitHub Go CI, Validate Config, and PR Automation passed on the preceding PR head `23e5f96237ceb90028972498c13a2d6e93cd8fd5`. A subsequent README-only cleanup commit is the current PR head and is awaiting its own pull-request checks. These results establish separate provider-side validation, not full tree parity or mirror synchronization.
 
 See [docs/upstream-compatibility-audit.md](docs/upstream-compatibility-audit.md) for the observed pipeline state and recommended CI recovery sequence.
 <!-- AI:end:ci -->
