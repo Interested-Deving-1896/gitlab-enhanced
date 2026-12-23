@@ -1,0 +1,66 @@
+name: Go CI
+
+on:
+  pull_request:
+    paths:
+      - "**/*.go"
+      - "**/go.mod"
+      - "**/go.sum"
+      - "go.mod"
+      - "go.sum"
+      - "Makefile"
+      - ".github/workflows/go-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.go"
+      - "**/go.mod"
+      - "**/go.sum"
+      - "go.mod"
+      - "go.sum"
+      - "Makefile"
+      - ".github/workflows/go-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Go format, module, test, and vet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify module checksums
+        run: go mod verify
+
+      # Existing tracked code contains formatting debt. Keep this visible but
+      # non-blocking until the repository can be formatted in a dedicated change.
+      - name: Report gofmt drift (temporary baseline warning)
+        continue-on-error: true
+        shell: bash
+        run: |
+          files="$(git ls-files '*.go' | grep -vE '(^|/)vendor/' | xargs -r gofmt -l)"
+          if [[ -n "$files" ]]; then
+            printf 'Go files requiring gofmt (tracked baseline debt):\n%s\n' "$files"
+            exit 1
+          fi
+
+      - name: Run tests
+        run: go test -mod=mod -count=1 -timeout 10m ./...
+
+      - name: Run go vet
+        run: go vet -mod=mod ./...
