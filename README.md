@@ -1,4 +1,3 @@
-[update-readmes]   Mode: rewrite — migrating to template structure...
 # gitlab-enhanced
 
 [![Built with Ona](https://ona.com/build-with-ona.svg)](https://app.ona.com/#https://github.com/Interested-Deving-1896/gitlab-enhanced) [![KDE Eco](https://img.shields.io/badge/KDE%20Eco-certified-brightgreen?logo=kde&logoColor=white&style=flat-square)](https://eco.kde.org/) [![Blue Angel](https://img.shields.io/badge/Blue%20Angel-DE--UZ%20215-0055a4?style=flat-square)](https://www.blauer-engel.de/en/certification/criteria)
@@ -45,7 +44,7 @@ cd gitlab-enhanced
 <!-- AI:start:ci -->
 GitHub Actions workflow definitions are maintained under `.github/workflows/`. The `Go CI` workflow checks module integrity, `gofmt`, `go test ./...`, and `go vet ./...` on relevant Go changes.
 
-The inspected GitLab project currently reports an empty `ci_config_path`, and its `main` branch did not contain a root `.gitlab-ci.yml` at audit time. This review branch adds a least-privilege root GitLab validation pipeline; it will not run on the GitLab origin until the change is merged and propagated there. Verify a real GitLab pipeline before describing that execution surface as operational.
+The GitLab origin now contains the root `.gitlab-ci.yml` merged through MR !22. Its source-head validation pipeline passed; the first post-merge `main` pipeline was blocked immediately by `ci_quota_exceeded`, before a runner or validation job started. This PR's GitHub workflows have also passed on the current PR head. These results establish separate provider-side validation, not full tree parity or mirror synchronization.
 
 See [docs/upstream-compatibility-audit.md](docs/upstream-compatibility-audit.md) for the observed pipeline state and recommended CI recovery sequence.
 <!-- AI:end:ci -->
