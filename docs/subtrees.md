@@ -1,32 +1,76 @@
-# Subtrees and Submodules
+# Upstream components: submodules, subtrees, and candidates
 
-## Submodules (upstream, consumed without modification)
+This document distinguishes materialized Git submodules from upstream projects
+that are only planned or catalogued. A path is an active submodule only when
+it has both a `.gitmodules` declaration and exactly one mode-160000 gitlink
+in the repository tree.
 
-Submodules are upstream projects that are used as-is. Update them with:
+## Active submodules
 
-```bash
-git submodule update --remote --merge
-```
+These are the only active submodules on `main` at the time of the GitLab
+reconciliation audit. The GitHub branch must pass the structural validator
+before this inventory is considered verified on GitHub.
 
-| Path | Upstream | Purpose |
-|---|---|---|
-| `dev-tools/kdevelop` | KDE | IDE for C++/Qt development |
-| `dev-tools/kdesrc-build` | KDE | KDE source build tool |
-| `dev-tools/kdiff3` | KDE | Diff/merge tool |
-| `dev-tools/kommit` | KDE | Git GUI client |
-| `ipfs/helia/verified-fetch` | IPFS | JS verified fetch over IPFS |
-| `ipfs/helia/remote-pinning` | IPFS | JS remote pinning client |
-| `ipfs/service-worker-gateway` | IPFS | Service worker IPFS gateway |
-| `ci/graphite/cli` | Graphite | Stacked diff CLI (`gt`) |
-| `environments/openvscode-server` | Gitpod | Browser-based VS Code |
-| `environments/browser-extension` | Gitpod | Browser extension for workspace links |
-| `utils/mirrord` | MetalBear | Mirror traffic from K8s to local process |
-| `tools/linux2ipfs` | Jorropo | Bulk-seed Linux files to IPFS via CAR |
+| Path | Upstream | Purpose | Pin status |
+|---|---|---|---|
+| `tools/linux2ipfs` | [Jorropo/linux2ipfs](https://github.com/Jorropo/linux2ipfs) | Bulk-seed Linux files to IPFS via CAR | Current gitlink SHA is not resolvable from the configured upstream; do not update until the canonical remote and compatible pin are verified. |
+| `utils/adblock-rust` | [brave/adblock-rust](https://github.com/brave/adblock-rust) | Rust ad-blocking engine embedded by `utils/adblock-proxy` | Existing pin is fetchable; upstream has advanced substantially, so retain until compatibility/build tests validate an update. |
+
+The structural check validates declaration-to-gitlink parity. It does not
+prove that a remote can serve a pin or that an upstream update is API/build
+compatible. See [submodule-audit.md](submodule-audit.md).
+
+## Unmaterialized upstream candidates
+
+The following entries were previously declared in `.gitmodules` on GitLab,
+but no matching gitlink exists in the reconciled GitLab tree. They are
+therefore **not active submodules** and are not fetched by
+`git submodule update`. Their upstream references are preserved here for
+review and future selection. Before promoting any candidate to an active
+submodule, verify its canonical upstream and pin, add the gitlink, and add
+build/compatibility coverage.
+
+| Candidate path | Upstream URL | Branch hint | Current disposition |
+|---|---|---|---|
+| `dev-tools/kdevelop` | https://invent.kde.org/kdevelop/kdevelop.git | master | Unmaterialized candidate |
+| `dev-tools/kdesrc-build` | https://invent.kde.org/sdk/kdesrc-build.git | master | Unmaterialized candidate |
+| `dev-tools/kdiff3` | https://invent.kde.org/sdk/kdiff3.git | master | Unmaterialized candidate |
+| `dev-tools/kommit` | https://invent.kde.org/sdk/kommit.git | master | Unmaterialized candidate |
+| `dev-tools/clazy` | https://invent.kde.org/sdk/clazy.git | master | Unmaterialized candidate |
+| `dev-tools/heaptrack` | https://invent.kde.org/sdk/heaptrack.git | master | Unmaterialized candidate |
+| `dev-tools/kcachegrind` | https://invent.kde.org/sdk/kcachegrind.git | master | Unmaterialized candidate |
+| `dev-tools/massif-visualizer` | https://invent.kde.org/sdk/massif-visualizer.git | master | Unmaterialized candidate |
+| `dev-tools/elf-dissector` | https://invent.kde.org/sdk/elf-dissector.git | master | Unmaterialized candidate |
+| `dev-tools/codevis` | https://invent.kde.org/sdk/codevis.git | master | Unmaterialized candidate |
+| `dev-tools/kompare` | https://invent.kde.org/sdk/kompare.git | master | Unmaterialized candidate |
+| `dev-tools/umbrello` | https://invent.kde.org/sdk/umbrello.git | master | Unmaterialized candidate |
+| `dev-tools/kapptemplate` | https://invent.kde.org/sdk/kapptemplate.git | master | Unmaterialized candidate |
+| `dev-tools/rust-qt-binding-generator` | https://invent.kde.org/sdk/rust-qt-binding-generator.git | master | Unmaterialized candidate |
+| `dev-tools/kirigami-gallery` | https://invent.kde.org/sdk/kirigami-gallery.git | master | Unmaterialized candidate |
+| `dev-tools/kde-dev-utils` | https://invent.kde.org/sdk/kde-dev-utils.git | master | Unmaterialized candidate |
+| `dev-tools/kdesvn` | https://invent.kde.org/sdk/kdesvn.git | master | Unmaterialized candidate |
+| `dev-tools/kdebugsettings` | https://invent.kde.org/utilities/kdebugsettings.git | master | Unmaterialized candidate |
+| `dev-tools/licentia` | https://invent.kde.org/sdk/licentia.git | master | Unmaterialized candidate |
+| `dev-tools/fielding` | https://invent.kde.org/utilities/fielding.git | master | Unmaterialized candidate |
+| `dev-tools/accessibility-inspector` | https://invent.kde.org/accessibility/accessibility-inspector.git | master | Unmaterialized candidate |
+| `dev-tools/cervisia` | https://invent.kde.org/sdk/cervisia.git | master | Unmaterialized candidate |
+| `ipfs/helia/verified-fetch` | https://github.com/ipfs/helia-verified-fetch.git | main | Unmaterialized candidate |
+| `ipfs/helia/remote-pinning` | https://github.com/ipfs/helia-remote-pinning.git | main | Unmaterialized candidate |
+| `ipfs/service-worker-gateway` | https://github.com/ipfs/service-worker-gateway.git | main | Unmaterialized candidate |
+| `ci/graphite/cli` | https://github.com/withgraphite/graphite-cli.git | main | Unmaterialized candidate; configured upstream was unavailable in the audit lookup. |
+| `environments/openvscode-server` | https://github.com/gitpod-io/openvscode-server.git | main | Unmaterialized candidate |
+| `environments/browser-extension` | https://github.com/gitpod-io/browser-extension.git | main | Unmaterialized candidate |
+| `utils/mirrord` | https://github.com/metalbear-co/mirrord.git | main | Unmaterialized candidate |
+
+These are preserved as candidate metadata rather than active Git
+configuration. Their future disposition (promote, retain as catalogue-only,
+or retire) should be decided individually when a consumer/build requirement
+is established.
 
 ## Subtrees (upstream, may be patched)
 
-Subtrees are upstream projects embedded directly in the repo tree. They can be
-patched locally and changes can be pushed back upstream. Update with:
+Subtrees are upstream projects embedded directly in the repository tree. They
+can be patched locally and changes can be pushed back upstream. Update with:
 
 ```bash
 git subtree pull --prefix <path> <remote> <branch> --squash
@@ -75,7 +119,7 @@ git subtree pull --prefix lfs/server/giftless subtree-giftless master --squash
 
 A helper script for this is planned at `deploy/local/pull-subtrees.sh`.
 
-## Pulling all submodules
+## Initialising active submodules
 
 ```bash
 git submodule update --init --recursive --depth 1
